@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { motion, useInView } from "framer-motion";
+import emailjs from "@emailjs/browser";
 import {
   personalInfo,
   githubInfo,
@@ -210,6 +211,11 @@ export default function Contact() {
   const [status, setStatus] = useState("idle"); // idle | sending | success | error
   const [focusedField, setFocusedField] = useState(null);
 
+  // Initialize EmailJS
+  useEffect(() => {
+    emailjs.init(import.meta.env.VITE_EMAILJS_PUBLIC_KEY);
+  }, []);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormState((prev) => ({ ...prev, [name]: value }));
@@ -229,15 +235,25 @@ export default function Contact() {
 
     setStatus("sending");
 
-    // Simulate form submission
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await emailjs.send(
+        import.meta.env.VITE_EMAILJS_SERVICE_ID,
+        import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+        {
+          from_name: formState.name,
+          from_email: formState.email,
+          message: formState.message,
+          to_email: personalInfo.email,
+        }
+      );
+
       setStatus("success");
       setFormState({ name: "", email: "", message: "" });
 
       // Reset after 4 seconds
       setTimeout(() => setStatus("idle"), 4000);
-    } catch {
+    } catch (error) {
+      console.error("EmailJS error:", error);
       setStatus("error");
       setTimeout(() => setStatus("idle"), 3000);
     }
@@ -661,8 +677,7 @@ export default function Contact() {
                     variants={itemVariants}
                     className="text-body-xs text-surface-400 dark:text-surface-600 pt-1"
                   >
-                    Your information is kept confidential and will never be
-                    shared with third parties.
+                    Email Service in use - EmailJS
                   </motion.p>
                 </form>
               </motion.div>
